@@ -613,6 +613,17 @@ def evaluation_module_factory(
     if not filename.endswith(".py"):
         filename = filename + ".py"
     combined_path = os.path.join(path, filename)
+
+    # Try local metrics directory (for custom metrics in the evaluate/metrics folder)
+    # This allows loading metrics by name (e.g., "logit_perplexity") without full path
+    if "/" not in path and not path.endswith(".py"):
+        local_metrics_dir = Path(__file__).resolve().parent.parent.parent / "metrics" / path
+        local_script = local_metrics_dir / filename
+        if local_script.is_file():
+            return LocalEvaluationModuleFactory(
+                str(local_script), download_mode=download_mode, dynamic_modules_path=dynamic_modules_path
+            ).get_module()
+
     # Try locally
     if path.endswith(filename):
         if os.path.isfile(path):
